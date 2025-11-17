@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Delivery Route Result{% endblock %}
+
+{% block content %}
+<div class="result-container">
+    <h2>Delivery Route Summary</h2>
+    
+    <div class="result-layout">
+        <!-- LEFT SIDE (Text Output) -->
+        <div class="left-panel">
+            <div class="info-section">
+                <h3>Route Information</h3>
+                <p><b>From:</b> {{ start }}</p>
+                <p><b>To:</b> {{ end }}</p>
+                <p><b>Distance:</b> {{ distance }} Miles</p>
+                <p><b>Time:</b> {{ time }}</p>
+                <p><b>Fuel Cost:</b> £{{ cost }}</p>
+            </div>
+            
+            <hr>
+            
+            <div class="info-section">
+                <h3>🌦 Weather</h3>
+                <p><b>Temperature:</b> {{ temp }} °C</p>
+                <p><b>Rain:</b> {{ rain }} mm</p>
+                <p><b>Snow:</b> {{ snow }} cm</p>
+                <p><b>Wind Speed:</b> {{ wind }} km/h</p>
+            </div>
+            
+            <hr>
+            
+            <a href="{% url 'orders:index' %}" class="back-link">Search New Route</a>
+        </div>
+        
+        <!-- VERTICAL LINE -->
+        <div class="divider"></div>
+        
+        <!-- RIGHT SIDE (Map) -->
+        <div class="right-panel">
+            <div class="map-container">
+                {{ map_html|safe }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

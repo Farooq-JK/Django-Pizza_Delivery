@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}Belfast Pizza - Delivery Route{% endblock %}
+
+{% block content %}
+<div class="form-container">
+    <h2 class="text-center">Belfast Pizza</h2>
+    
+    {% if error %}
+    <div class="error-message">{{ error }}</div>
+    {% endif %}
+    
+    <!-- Form for users to enter delivery details -->
+    <form action="{% url 'orders:route' %}" method="get">
+        <!-- Box for pickup location -->
+        <div class="form-group">
+            <label for="start">Pickup location:</label>
+            <input type="text" id="start" name="start" placeholder="Type here..." required>
+        </div>
+        
+        <!-- Box for delivery address -->
+        <div class="form-group">
+            <label for="end">Delivery address:</label>
+            <input type="text" id="end" name="end" placeholder="Type here..." required>
+        </div>
+        
+        <!-- Box for vehicle efficiency -->
+        <div class="form-group">
+            <label for="efficiency">Vehicle efficiency (Mile/l):</label>
+            <input type="number" id="efficiency" step="0.1" name="efficiency" value="15" required>
+        </div>
+        
+        <!-- Submit button -->
+        <button type="submit" class="submit-btn">Find Route</button>
+    </form>
+</div>
+{% endblock %}
+
