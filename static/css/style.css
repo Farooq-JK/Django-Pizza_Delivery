@@ -69,11 +69,6 @@ h2 {
   border-radius: 4px;
 }
 
-.form-group input:focus {
-  border-color: #d32f2f;
-  outline: none;
-}
-
 /* Buttons */
 .submit-btn, .back-link {
   padding: 12px 25px;
