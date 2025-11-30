@@ -1,6 +1,7 @@
 # Pizza Delivery Route Planner
 
-A Django web application that helps a pizza shop plan delivery routes using live data from multiple public APIs. The app calculates the route, travel time, fuel cost, and weather, and shows the results on an interactive map.
+A Django web application that helps a pizza shop plan delivery routes using live data from multiple public APIs. 
+The app calculates the route, travel time, fuel cost, and weather, and shows the results on an interactive map.
 
 ## Features
 - Convert addresses into coordinates  
