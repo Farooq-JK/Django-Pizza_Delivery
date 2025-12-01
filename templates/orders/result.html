@@ -8,7 +8,7 @@
     <h2>Delivery Route Summary</h2>
     
     <div class="result-layout">
-        <!-- LEFT SIDE (Text Output) -->
+        <!-- Left side (text output) -->
         <div class="left-panel">
             <div class="info-section">
                 <h3>Route Information</h3>
@@ -33,11 +33,9 @@
             
             <a href="{% url 'orders:index' %}" class="back-link">Search New Route</a>
         </div>
-        
-        <!-- VERTICAL LINE -->
+        <!-- Vertical line -->
         <div class="divider"></div>
-        
-        <!-- RIGHT SIDE (Map) -->
+        <!-- Right side (map) -->
         <div class="right-panel">
             <div class="map-container">
                 {{ map_html|safe }}
