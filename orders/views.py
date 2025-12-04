@@ -1,7 +1,7 @@
-import requests
-import folium
-import polyline
-from django.shortcuts import render
+import requests # For making HTTP requests
+import folium # For map generation
+import polyline # For decoding route geometry
+from django.shortcuts import render # For rendering templates
 
 # API keys and URLs
 API_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjE2NzVlMWUzZjEzZTQ4YzZhMGNjMzc5MjkxZDdjNzljIiwiaCI6Im11cm11cjY0In0="
@@ -9,13 +9,13 @@ NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 ROUTE_URL = "https://api.openrouteservice.org/v2/directions/driving-car"
 FUEL_URL = "https://uk-pump-prices-api.netlify.app/api/petrol-prices/nearby"
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
-DEFAULT_FUEL = 1.45
+DEFAULT_FUEL = 1.45 # Default fuel price per litre in GBP in case of API failure
 
 # Show the form page
 def index(request):
     return render(request, "orders/index.html")
 
-# Handle form and show results
+# show results
 def route(request):
     start = request.GET.get("start", "")
     end = request.GET.get("end", "")
@@ -25,17 +25,17 @@ def route(request):
     start_point = geocode(start)
     end_point = geocode(end)
 
-    if not start_point:
+    if not start_point: # Could not find pickup location
         return _error(request, "Could not find pickup location.")
-    if not end_point:
+    if not end_point: # Could not find delivery address
         return _error(request, "Could not find delivery address.")
 
     route_info = fetch_route(start_point, end_point)
-    if not route_info:
+    if not route_info: # Could not get route
         return _error(request, "Could not calculate route.")
 
-    miles = route_info["distance"] / 1609.34
-    cost = round((miles / efficiency) * fuel_price(), 2)
+    miles = route_info["distance"] / 1609.34 # Convert meters to miles
+    cost = round((miles / efficiency) * fuel_price(), 2) # Calculate fuel cost
     weather = fetch_weather(end_point)
 
     # Data sent to the result page
@@ -56,7 +56,7 @@ def geocode(address):
         return None
     params = {"q": f"{address}, Belfast", "format": "json", "limit": 1}
     try:
-        data = requests.get(NOMINATIM_URL, params=params, headers={"User-Agent": "DeliveryApp"}, timeout=10).json()
+        data = requests.get(NOMINATIM_URL, params=params, headers={"User-Agent": "DeliveryApp"}, timeout=10).json() # Get JSON response
         return (float(data[0]["lat"]), float(data[0]["lon"])) if data else None
     except Exception:
         return None
@@ -64,7 +64,7 @@ def geocode(address):
 # Get distance, time, and route shape
 def fetch_route(start, end):
     coords = {"coordinates": [[start[1], start[0]], [end[1], end[0]]]}
-    try:
+    try: # POST request to routing API
         route = requests.post(ROUTE_URL, json=coords, headers={"Authorization": API_KEY}, timeout=10).json()["routes"][0]
         return {
             "distance": route["summary"]["distance"],
@@ -83,7 +83,7 @@ def format_time(seconds):
 # Get average fuel price
 def fuel_price():
     params = {"lat": 54.5973, "lon": -5.9301, "radius": 10}
-    try:
+    try: # Get nearby fuel stations
         data = requests.get(FUEL_URL, params=params, timeout=10).json().get("data", [])
         prices = [station["prices"]["E10"] for station in data if "E10" in station.get("prices", {})]
         return (sum(prices) / len(prices)) / 100 if prices else DEFAULT_FUEL
@@ -97,7 +97,7 @@ def fetch_weather(coords):
         "longitude": coords[1],
         "current": "temperature_2m,precipitation,rain,snowfall,wind_speed_10m"
     }
-    try:
+    try: # Get current weather data
         current = requests.get(WEATHER_URL, params=params, timeout=10).json().get("current", {})
     except Exception:
         current = {}
@@ -110,7 +110,7 @@ def fetch_weather(coords):
 
 # Build the map with markers and route line
 def build_map(start, end, geometry):
-    try:
+    try: # Create map with route
         center = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2]
         m = folium.Map(location=center, zoom_start=13)
         folium.Marker(start, popup="Start").add_to(m)
