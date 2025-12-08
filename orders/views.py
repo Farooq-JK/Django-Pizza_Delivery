@@ -7,7 +7,7 @@ from django.shortcuts import render # For rendering templates
 API_KEY = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjE2NzVlMWUzZjEzZTQ4YzZhMGNjMzc5MjkxZDdjNzljIiwiaCI6Im11cm11cjY0In0="
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 ROUTE_URL = "https://api.openrouteservice.org/v2/directions/driving-car"
-FUEL_URL = "https://uk-pump-prices-api.netlify.app/api/petrol-prices/nearby"
+FUEL_URL = "https://uk-daily-fuel-prices.p.rapidapi.com/api/petrol-prices/updates"
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 DEFAULT_FUEL = 1.45 # Default fuel price per litre in GBP in case of API failure
 
@@ -15,30 +15,35 @@ DEFAULT_FUEL = 1.45 # Default fuel price per litre in GBP in case of API failure
 def index(request):
     return render(request, "orders/index.html")
 
-# show results
+# Show results
 def route(request):
+    ####################################################################
+    # Get user input and send it to the geocode() function 
+    # (https://docs.djangoproject.com/en/dev/ref/request-response/#django.http.HttpRequest.GET)
     start = request.GET.get("start", "")
     end = request.GET.get("end", "")
     efficiency = float(request.GET.get("efficiency", 15))
 
-    # Turn addresses into coordinates
+    # Convert the user-entered addresses into coordinates using geocode()
     start_point = geocode(start)
     end_point = geocode(end)
 
-    if not start_point: # Could not find pickup location
+    if not start_point:  # Could not find pickup location
         return _error(request, "Could not find pickup location.")
-    if not end_point: # Could not find delivery address
+    if not end_point:  # Could not find delivery address
         return _error(request, "Could not find delivery address.")
-
+    ####################################################################
+    # Get the route and calculate distance, fuel cost, and weather
     route_info = fetch_route(start_point, end_point)
-    if not route_info: # Could not get route
+    if not route_info:  # Could not get route
         return _error(request, "Could not calculate route.")
 
-    miles = route_info["distance"] / 1609.34 # Convert meters to miles
-    cost = round((miles / efficiency) * fuel_price(), 2) # Calculate fuel cost
+    miles = route_info["distance"] / 1609.34  # Convert meters to miles
+    cost = round((miles / efficiency) * fuel_price(), 2)  # Calculate fuel cost
     weather = fetch_weather(end_point)
-
-    # Data sent to the result page
+    ####################################################################
+    # Prepare the results and show them on the webpage 
+    # (https://docs.djangoproject.com/en/6.0/topics/http/shortcuts/#render)
     context = {
         "start": start,
         "end": end,
@@ -50,18 +55,27 @@ def route(request):
     }
     return render(request, "orders/result.html", context)
 
-# Get coordinates from address
+
+# Convert an address into latitude and longitude 
+# (https://nominatim.org/release-docs/latest/api/Search/?utm_source=chatgpt.com)
 def geocode(address):
     if not address:
         return None
     params = {"q": f"{address}, Belfast", "format": "json", "limit": 1}
     try:
-        data = requests.get(NOMINATIM_URL, params=params, headers={"User-Agent": "DeliveryApp"}, timeout=10).json() # Get JSON response
+        data = requests.get(
+            NOMINATIM_URL, 
+            params=params, 
+            headers={"User-Agent": "DeliveryApp"}, 
+            timeout=10
+        ).json()  # Get JSON response
+
         return (float(data[0]["lat"]), float(data[0]["lon"])) if data else None
     except Exception:
         return None
 
-# Get distance, time, and route shape
+
+# Get distance, time, and route shape (https://atcoordinates.info/2024/06/17/plotting-routes-with-openrouteservice-and-python/?utm_source=chatgpt.com)
 def fetch_route(start, end):
     coords = {"coordinates": [[start[1], start[0]], [end[1], end[0]]]}
     try: # POST request to routing API
@@ -80,7 +94,7 @@ def format_time(seconds):
     hours, mins = divmod(minutes, 60)
     return f"{hours} hr {mins} min"
 
-# Get average fuel price
+# Get average fuel price (https://pypi.org/project/uk-fuel-prices-api/)
 def fuel_price():
     params = {"lat": 54.5973, "lon": -5.9301, "radius": 10}
     try: # Get nearby fuel stations
@@ -90,12 +104,13 @@ def fuel_price():
     except Exception:
         return DEFAULT_FUEL
 
-# Get weather for the destination
+# Get weather for the destination (https://github.com/open-meteo/python-requests?utm_source=chatgpt.com)
 def fetch_weather(coords):
+    weather_fields = "temperature_2m,rain,snowfall,wind_speed_10m"
     params = {
         "latitude": coords[0],
         "longitude": coords[1],
-        "current": "temperature_2m,precipitation,rain,snowfall,wind_speed_10m"
+        "current": weather_fields
     }
     try: # Get current weather data
         current = requests.get(WEATHER_URL, params=params, timeout=10).json().get("current", {})
@@ -108,7 +123,7 @@ def fetch_weather(coords):
         "wind": current.get("wind_speed_10m", 0),
     }
 
-# Build the map with markers and route line
+# Build the map with markers and route line (https://python-visualization.github.io/folium/latest/getting_started.html)
 def build_map(start, end, geometry):
     try: # Create map with route
         center = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2]

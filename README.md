@@ -10,12 +10,22 @@ The app calculates the route, travel time, fuel cost, and weather, and shows the
 - Show live weather conditions  
 - Display a map with the full route  
 
-## Public APIs Used
+## APIs Used
 - **Nominatim (OpenStreetMap):** address → coordinates  
 - **OpenRouteService:** route, distance, duration  
 - **UK Pump Prices API:** live fuel prices  
 - **Open-Meteo:** weather at destination  
 - **OpenStreetMap Tiles:** map display  
+
+## System Requirements
+To run the application locally or inside Docker, the following components are required:
+### Local Environment
+- Python 3
+- Django
+- Pip
+- Internet connection for API calls
+### Docker Environment
+- Docker desktop
 
 ## Install & Run Locally
 ```
